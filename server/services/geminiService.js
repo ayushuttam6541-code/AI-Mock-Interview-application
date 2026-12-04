@@ -14,7 +14,7 @@ function getAIClient() {
   return aiClient;
 }
 
-function parseJsonResponse(text) {
+export function parseJsonResponse(text) {
   if (!text || typeof text !== "string") {
     throw new Error("Empty response from Gemini.");
   }
@@ -38,7 +38,7 @@ const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function generateWithFallback(ai, { contents, responseJsonSchema }) {
+export async function generateWithFallback(ai, { contents, responseJsonSchema }) {
   let lastError;
 
   for (const model of MODEL_CANDIDATES) {
@@ -74,7 +74,7 @@ async function generateWithFallback(ai, { contents, responseJsonSchema }) {
   throw lastError;
 }
 
-function clampScore(value) {
+export function clampScore(value) {
   const num = Number(value);
   if (!Number.isFinite(num)) {
     throw new Error("Gemini returned a non-numeric score.");
@@ -90,6 +90,7 @@ export const evaluateAnswer = async ({
   answer,
 }) => {
   const ai = getAIClient();
+  const wordCount = answer.trim().split(/\s+/).filter(Boolean).length;
 
   const prompt = `
 You are an experienced technical interviewer.
@@ -109,6 +110,10 @@ Evaluate these five criteria from 0 to 100:
 4. Relevance
 5. Communication
 
+Reliability rule:
+- Set "reliable" to false if the answer is too short, fragmented, unintelligible, or lacks enough substance to evaluate reliably. Otherwise set "reliable" to true.
+- If "reliable" is false, explain why in "reliabilityNote" (1 concise sentence) instead of pretending certainty.
+
 Give constructive, concise feedback (2-4 sentences).
 Be fair. Do not award high scores for incorrect, off-topic, or very incomplete answers.
 `;
@@ -124,6 +129,8 @@ Be fair. Do not award high scores for incorrect, off-topic, or very incomplete a
         relevance: { type: Type.INTEGER },
         communication: { type: Type.INTEGER },
         feedback: { type: Type.STRING },
+        reliable: { type: Type.BOOLEAN },
+        reliabilityNote: { type: Type.STRING },
       },
       required: [
         "technicalAccuracy",
@@ -132,6 +139,8 @@ Be fair. Do not award high scores for incorrect, off-topic, or very incomplete a
         "relevance",
         "communication",
         "feedback",
+        "reliable",
+        "reliabilityNote",
       ],
     },
   });
@@ -142,6 +151,19 @@ Be fair. Do not award high scores for incorrect, off-topic, or very incomplete a
     throw new Error("Gemini returned invalid feedback.");
   }
 
+  const isTooBrief = wordCount < 3;
+  const reliable = !isTooBrief && result.reliable !== false;
+  let reliabilityNote =
+    typeof result.reliabilityNote === "string"
+      ? result.reliabilityNote.trim()
+      : "";
+
+  if (!reliable && !reliabilityNote) {
+    reliabilityNote = isTooBrief
+      ? "Response was too brief (fewer than 3 words) to reliably evaluate technical depth and accuracy."
+      : "Answer lacked sufficient detail or clarity for a high-confidence AI evaluation.";
+  }
+
   return {
     technicalAccuracy: clampScore(result.technicalAccuracy),
     depth: clampScore(result.depth),
@@ -149,6 +171,8 @@ Be fair. Do not award high scores for incorrect, off-topic, or very incomplete a
     relevance: clampScore(result.relevance),
     communication: clampScore(result.communication),
     feedback: result.feedback.trim(),
+    reliable,
+    reliabilityNote: reliable ? "" : reliabilityNote,
   };
 };
 

@@ -31,6 +31,14 @@ const evaluationSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    reliable: {
+      type: Boolean,
+      default: true,
+    },
+    reliabilityNote: {
+      type: String,
+      default: "",
+    },
   },
   { _id: false }
 );

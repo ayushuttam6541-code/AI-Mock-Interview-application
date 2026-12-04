@@ -86,14 +86,29 @@ export default function Interview({
     };
 
     recognition.onerror = (event) => {
-      if (event.error === "not-allowed") {
+      if (
+        event.error === "not-allowed" ||
+        event.error === "service-not-allowed"
+      ) {
         setError(
-          "Microphone permission denied. Allow microphone access in browser settings."
+          "Microphone permission denied. Allow microphone access in your browser site settings and reload, or type your answer in the box below."
+        );
+      } else if (event.error === "audio-capture") {
+        setError(
+          "No working microphone was found. Check your audio input device connection, or type your answer in the box below."
+        );
+      } else if (event.error === "network") {
+        setError(
+          "Speech recognition was interrupted due to a network error. Check your internet connection and retry, or type your answer below."
         );
       } else if (event.error === "no-speech") {
-        setError("No speech detected. Please try speaking again.");
+        setError(
+          "No speech was detected. Speak clearly closer to the microphone and try again, or type your answer below."
+        );
       } else if (event.error !== "aborted") {
-        setError("Speech recognition failed. Please try again.");
+        setError(
+          `Speech recognition service error (${event.error || "unknown"}). Please try again or type your answer below.`
+        );
       }
 
       setStatus("Ready");
@@ -164,9 +179,14 @@ export default function Interview({
 
     utterance.onstart = () => setStatus("Speaking");
     utterance.onend = () => setStatus("Ready");
-    utterance.onerror = () => {
+    utterance.onerror = (event) => {
       setStatus("Ready");
-      setError("Voice playback failed. Please try again.");
+      if (event?.error === "canceled" || event?.error === "interrupted") {
+        return;
+      }
+      setError(
+        "Voice playback failed in this browser. You can read the question above or click 'Repeat Question' to retry."
+      );
     };
 
     window.speechSynthesis.speak(utterance);

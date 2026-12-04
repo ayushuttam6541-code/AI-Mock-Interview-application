@@ -9,11 +9,31 @@ import {
 } from "lucide-react";
 
 const DIMENSION_LABELS = [
-  { key: "technicalAccuracy", label: "Technical Accuracy" },
-  { key: "depth", label: "Depth of Knowledge" },
-  { key: "clarity", label: "Clarity" },
-  { key: "relevance", label: "Relevance" },
-  { key: "communication", label: "Communication" },
+  {
+    key: "technicalAccuracy",
+    label: "Technical Accuracy",
+    description: "Correctness of core concepts, APIs, and technical claims.",
+  },
+  {
+    key: "depth",
+    label: "Depth of Knowledge",
+    description: "Understanding of trade-offs, edge cases, and internals.",
+  },
+  {
+    key: "clarity",
+    label: "Clarity",
+    description: "Structured, easy-to-follow explanation of ideas.",
+  },
+  {
+    key: "relevance",
+    label: "Relevance",
+    description: "How directly the response addresses the question asked.",
+  },
+  {
+    key: "communication",
+    label: "Communication",
+    description: "Conciseness, terminology, and interview-ready delivery.",
+  },
 ];
 
 export default function Report({
@@ -125,10 +145,11 @@ export default function Report({
           <div className="space-y-5">
             {dimensionAverages.map((item) => (
               <div key={item.key}>
-                <div className="flex justify-between mb-2 text-sm">
+                <div className="flex justify-between mb-1 text-sm">
                   <span className="font-medium">{item.label}</span>
                   <span className="text-purple-400">{item.score}%</span>
                 </div>
+                <p className="text-xs text-gray-500 mb-2">{item.description}</p>
 
                 <div className="w-full bg-white/10 rounded-full h-2">
                   <div
@@ -139,6 +160,13 @@ export default function Report({
               </div>
             ))}
           </div>
+
+          <p className="text-xs text-gray-500 mt-6 pt-4 border-t border-white/10 leading-5">
+            Evaluation Criteria: Each non-skipped answer is scored 0–100 across
+            the five dimensions above and averaged into the overall score. Very
+            short or unclear responses are flagged as low-confidence rather than
+            treated as reliable assessments.
+          </p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-5 mb-8">
@@ -205,11 +233,18 @@ export default function Report({
                         QUESTION {index + 1}
                         {item.skill ? ` · ${item.skill}` : ""}
                       </p>
-                      {questionScore !== null && (
-                        <span className="text-xs px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300">
-                          Score: {questionScore}/100
-                        </span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {ev?.reliable === false && (
+                          <span className="text-xs px-2.5 py-1 rounded-full bg-yellow-500/15 text-yellow-300">
+                            Low-confidence evaluation
+                          </span>
+                        )}
+                        {questionScore !== null && (
+                          <span className="text-xs px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300">
+                            Score: {questionScore}/100
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <p className="font-semibold text-sm">{item.question}</p>
@@ -225,6 +260,13 @@ export default function Report({
                         ? "Question skipped"
                         : responseText || "No answer recorded"}
                     </p>
+
+                    {ev?.reliable === false && ev?.reliabilityNote && (
+                      <div className="mt-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20 px-3 py-2 text-xs text-yellow-200">
+                        <span className="font-semibold">Reliability note: </span>
+                        {ev.reliabilityNote}
+                      </div>
+                    )}
 
                     {ev?.feedback && (
                       <div className="mt-3 pt-3 border-t border-white/10 text-xs text-gray-400 leading-5">
