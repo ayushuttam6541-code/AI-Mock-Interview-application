@@ -4,6 +4,8 @@ A full-stack mock-interview application where an AI interviewer asks technical q
 
 ---
 
+## Live Demo : https://ai-mock-interview-apps.netlify.app/
+
 ## Key Features
 
 - **Configurable Interview Setup:** Select a target role, multiple technical skills/topics (`React`, `Node.js`, `JavaScript`, `MongoDB`, `DSA`, `SQL`, `System Design`, `Express.js`, `HTML & CSS`, `Python`), difficulty (`Easy`, `Medium`, `Hard`), and question count (`3`, `5`, `10`, `15`), with a pre-start configuration summary.
