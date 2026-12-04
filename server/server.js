@@ -1,3 +1,4 @@
+
 import dotenv from "dotenv";
 import dns from "node:dns";
 import express from "express";
@@ -5,30 +6,37 @@ import cors from "cors";
 import connectDB from "./config/db.js";
 import interviewRoutes from "./routes/interviewRoutes.js";
 
-dotenv.config({ override: true });
+// Load environment variables
+dotenv.config();
 
+// DNS configuration
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 const app = express();
 
+// Allowed frontend origins
 const allowedOrigins = [
-  process.env.CLIENT_URL,
+  "https://ai-mock-interview-apps.netlify.app",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
+  process.env.CLIENT_URL?.replace(/\/$/, ""),
 ].filter(Boolean);
 
+console.log("Allowed CORS origins:", allowedOrigins);
+
+// CORS configuration
 app.use(
   cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error("Not allowed by CORS"));
-    },
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
+// Middleware
 app.use(express.json({ limit: "1mb" }));
+
+// Interview API routes
 app.use("/api/interviews", interviewRoutes);
 
 // Home route
@@ -58,7 +66,7 @@ app.use((req, res) => {
 
 // Error handler
 app.use((err, req, res, next) => {
-  console.error(err);
+  console.error("Server Error:", err);
 
   if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
     return res.status(400).json({
@@ -73,14 +81,22 @@ app.use((err, req, res, next) => {
   });
 });
 
+// Server port
 const PORT = process.env.PORT || 5000;
 
+// Start server
 const startServer = async () => {
-  await connectDB();
+  try {
+    await connectDB();
 
-  app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
-  });
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+      console.log("Allowed CORS origins:", allowedOrigins);
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error);
+    process.exit(1);
+  }
 };
 
 startServer();
