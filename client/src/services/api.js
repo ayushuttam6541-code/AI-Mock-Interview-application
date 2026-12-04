@@ -1,7 +1,8 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "/api",
+  // The API runs on Netlify on the same domain.
+  baseURL: "/api",
   headers: {
     "Content-Type": "application/json",
   },
@@ -37,7 +38,11 @@ export async function createInterview(payload) {
 export async function getInterviews() {
   try {
     const res = await api.get("/interviews");
-    return res.data.data;
+    const list = res.data?.data;
+    if (!Array.isArray(list)) {
+      throw new Error("Backend API is not reachable.");
+    }
+    return list;
   } catch (error) {
     throw new Error(extractErrorMessage(error, "Could not load interviews."));
   }
