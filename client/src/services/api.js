@@ -37,7 +37,11 @@ export async function createInterview(payload) {
 export async function getInterviews() {
   try {
     const res = await api.get("/interviews");
-    return res.data.data;
+    const list = res.data?.data;
+    if (!Array.isArray(list)) {
+      throw new Error("Backend API is not reachable.");
+    }
+    return list;
   } catch (error) {
     throw new Error(extractErrorMessage(error, "Could not load interviews."));
   }
