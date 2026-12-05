@@ -590,7 +590,7 @@ With additional development time, the application could be improved by adding:
 
 ## Author
 
-**Developed as a Full Stack Developer Intern assignment for Get Set Skilled / MargdarshakAI.**
+**Ayush Raj**
 
 The project demonstrates full-stack development, REST API design, database integration, browser-based voice interaction, and AI-powered interview evaluation.
 
